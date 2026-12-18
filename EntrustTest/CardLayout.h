@@ -17,6 +17,7 @@ namespace card {
     enum class Orientation { Landscape, Portrait };
     enum class ElementType { Text, Image, Barcode, QRCode };
     enum class HAlign { Left = 0, Center = 1, Right = 2 };
+    enum class VAlign { Top = 0, Middle = 1, Bottom = 2 };
     // 條碼種類 (數值會存進版面檔的字串 key，順序可調整，但 key 不要改)
     enum class BarcodeType { Code128 = 0, Code39, EAN13, EAN8, UPCA, ITF, Codabar };
     const QStringList& barcodeTypeNames();                 // 下拉選單顯示名稱 (順序 = BarcodeType 數值)
@@ -62,6 +63,12 @@ namespace card {
         bool italic = false;
         QColor color = Qt::black;
         HAlign align = HAlign::Left;
+        VAlign valign = VAlign::Middle;       // 垂直對齊 (框比文字高時，文字貼上 / 置中 / 貼下)
+        double letterSpacingPt = 0.0;         // 字距：每個字額外增加的間距 (pt)，可為負值 (把字靠近)
+        bool underline = false;               // 底線
+        bool strikeOut = false;               // 刪除線
+        double outlineMm = 0.0;               // 文字描邊粗細 (mm)，0 = 不描邊
+        QColor outlineColor = Qt::white;      // 描邊顏色
 
         // 圖片：每個圖片元素各自有一組設定，所以不同的圖片可以用不同的來源 / 資料夾 / 比對欄位。
         ImageSource imageSource = ImageSource::Dynamic;
@@ -95,7 +102,7 @@ namespace card {
 
     // ---------------------------------------------------------------- 鍍膜 (階段 4) ---
     // 基本設定走 PrintTicket；額外的「範圍」走 Escape (~TA / ~TR / ~PB)。詳見 TopcoatSpec.h。
-    enum class TopcoatBase { DriverDefault = 0, All = 1, Except = 2, None = 3 };   // None = 完全不鍍膜 (順序要與設計畫面的下拉選單一致)
+    enum class TopcoatBase { DriverDefault = 0, All = 1, Except = 2 };
     enum class TopcoatException { Chip7816 = 0, MagJis = 1, MagIso2 = 2, MagIso3 = 3 };
     enum class RegionKind {
         Add = 0,       // 鍍膜區 (~TA)：整面先關閉鍍膜，只在範圍內鍍膜

@@ -355,6 +355,10 @@ namespace card {
             f.setPixelSize(qMax(1, qRound(px)));
             f.setBold(e.bold);
             f.setItalic(e.italic);
+            f.setUnderline(e.underline);
+            f.setStrikeOut(e.strikeOut);
+            if (e.letterSpacingPt != 0.0)                         // 字距 (pt -> px)，預覽與列印等比例
+                f.setLetterSpacing(QFont::AbsoluteSpacing, e.letterSpacingPt * 25.4 / 72.0 * pxPerMm);
             // 貼合文字時關閉 hinting，字寬才會隨解析度等比例縮放 (預覽 10 px/mm 與列印 300/600 dpi 的寬度一致)
             if (e.fitContent) f.setHintingPreference(QFont::PreferNoHinting);
             return f;
@@ -381,16 +385,31 @@ namespace card {
 
         if (e.type == ElementType::Text) {
             p.setFont(makeFont(e, pxPerMm));
-            p.setPen(e.color);
-
-            int flags = int(Qt::AlignVCenter);
+            int flags = e.valign == VAlign::Top ? int(Qt::AlignTop) : (e.valign == VAlign::Bottom ? int(Qt::AlignBottom) : int(Qt::AlignVCenter));
             flags |= fitText ? int(Qt::TextDontClip) : int(Qt::TextWordWrap);   // 貼合文字不自動換行 (只依 Enter 換行)
             switch (e.align) {
             case HAlign::Center: flags |= int(Qt::AlignHCenter); break;
             case HAlign::Right:  flags |= int(Qt::AlignRight);   break;
             default:             flags |= int(Qt::AlignLeft);    break;
             }
-            p.drawText(r, flags, substitute(e.text, rec));
+            const QString txt = substitute(e.text, rec);
+            if (e.outlineMm > 0.0 && e.outlineColor.alpha() > 0) {
+                // 描邊：用描邊色把文字沿圓周多個方向各畫一次 (外擴 outlineMm)，再把本色文字畫在最上面；
+                // 這樣自動換行 / 對齊 / 字距的排版都和一般文字完全一致。
+                const double rad = e.outlineMm * pxPerMm;
+                const int rings = rad > 3.0 ? 2 : 1;
+                const double kPi = 3.14159265358979323846;
+                p.setPen(e.outlineColor);
+                for (int k = 1; k <= rings; ++k) {
+                    const double rr = rad * k / rings;
+                    for (int i = 0; i < 16; ++i) {
+                        const double a = 2.0 * kPi * i / 16.0;
+                        p.drawText(r.translated(qCos(a) * rr, qSin(a) * rr), flags, txt);
+                    }
+                }
+            }
+            p.setPen(e.color);
+            p.drawText(r, flags, txt);
         }
         else if (e.type == ElementType::Barcode) {
             const QString value = e.barcodeSource == ImageSource::Dynamic

@@ -94,6 +94,12 @@ namespace card {
         o["italic"] = italic;
         o["color"] = color.name(QColor::HexArgb);
         o["align"] = alignToStr(align);
+        o["valign"] = static_cast<int>(valign);
+        o["letterSpacingPt"] = letterSpacingPt;
+        o["underline"] = underline;
+        o["strikeOut"] = strikeOut;
+        o["outlineMm"] = outlineMm;
+        o["outlineColor"] = outlineColor.name(QColor::HexArgb);
         o["barcodeSource"] = barcodeSource == ImageSource::Fixed ? QStringLiteral("fixed") : QStringLiteral("dynamic");
         o["barcodeType"] = barcodeTypeKey(barcodeType);
         o["barcodeValue"] = barcodeValue;
@@ -129,6 +135,13 @@ namespace card {
         const QColor c(o.value("color").toString());
         if (c.isValid()) e.color = c;
         e.align = strToAlign(o.value("align").toString());
+        e.valign = static_cast<VAlign>(qBound(0, o.value("valign").toInt(1), 2));   // 舊版面檔沒有此欄 = 置中 (與原本一致)
+        e.letterSpacingPt = o.value("letterSpacingPt").toDouble(0.0);
+        e.underline = o.value("underline").toBool(false);
+        e.strikeOut = o.value("strikeOut").toBool(false);
+        e.outlineMm = qMax(0.0, o.value("outlineMm").toDouble(0.0));
+        const QColor oc(o.value("outlineColor").toString());
+        if (oc.isValid()) e.outlineColor = oc;
         e.barcodeSource = o.value("barcodeSource").toString() == QLatin1String("dynamic") ? ImageSource::Dynamic : ImageSource::Fixed;
         e.barcodeType = barcodeTypeFromKey(o.value("barcodeType").toString());   // 舊版面檔沒有此欄 = Code 39
         e.barcodeValue = o.value("barcodeValue").toString(e.barcodeValue);
@@ -171,14 +184,12 @@ namespace card {
             switch (b) {
             case TopcoatBase::All: return QStringLiteral("all");
             case TopcoatBase::Except: return QStringLiteral("except");
-            case TopcoatBase::None: return QStringLiteral("none");
             default: return QStringLiteral("driver");
             }
         }
         TopcoatBase strToBase(const QString& s) {
             if (s == QLatin1String("all")) return TopcoatBase::All;
             if (s == QLatin1String("except")) return TopcoatBase::Except;
-            if (s == QLatin1String("none")) return TopcoatBase::None;
             return TopcoatBase::DriverDefault;
         }
         QString excToStr(TopcoatException x) {
@@ -361,7 +372,6 @@ namespace card {
         switch (t.base) {
         case TopcoatBase::All: s.base = ::TopcoatSpec::Base::All; break;
         case TopcoatBase::Except: s.base = ::TopcoatSpec::Base::Except; break;
-        case TopcoatBase::None: s.base = ::TopcoatSpec::Base::None; break;
         default: s.base = ::TopcoatSpec::Base::DriverDefault; break;
         }
         switch (t.exception) {
